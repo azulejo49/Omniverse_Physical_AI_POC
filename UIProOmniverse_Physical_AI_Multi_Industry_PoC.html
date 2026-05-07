@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <div class="brand-container">
+            <svg width="45" height="45" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <path fill="#fff" d="M255.563 22.094c-126.81 0-229.594 102.784-229.594 229.594 0 25.4 4.132 49.846 11.75 72.687 40.154-24.203 76.02-41.17 107.56-52.03-35.752 5.615-66.405 23.66-109.843 4 31.552-27.765 87.682-65.842 138.532-71.658 26.58-21.615 68.113-43.962 89.655-37.28 30.492-26.873 67.982-61.093 108.125-85.75 10.667 16.156 17.124 35.94 12.563 57.874-80.37 20.205-61.692 148.928 13.468 67.44 6.348 13.064 9.41 26.665 9.095 41.436-32.675 33.83-66.97 63.026-101.938 87.906.466 23.99-5.605 52.915-19 84.813-5.635 13.42-7.33 36.406 22.875 53.97 101.14-24.012 176.375-114.924 176.375-223.408 0-126.81-102.815-229.593-229.625-229.593zm3.312 164.375c-17.835 2.22-32.794 9.046-45.844 18.968 12.083-.036 25.612 2.882 37.5 6.156 6.208-6.698 10.236-18.52 8.345-25.125z"/>
+            </svg>
+            <div>
+    <title>Omniverse Physical AI - High-Fidelity PoC</title>
+    <style>
+        :root {
+            --bg-color: #0b0b0b;
+            --panel-bg: #161616;
+            --text-color: #e0e0e0;
+            --accent-color: #76b900;
+            --border-color: #333;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+        }
+
+        .industry-nav { display: flex; gap: 15px; margin-bottom: 20px; }
+        .nav-item {
+            background: #222; border: 1px solid var(--border-color);
+            padding: 10px 20px; border-radius: 6px; cursor: pointer;
+            font-size: 14px; font-weight: 500; transition: 0.3s;
+        }
+        .nav-item.active {
+            border-color: var(--accent-color);
+            background: rgba(118, 185, 0, 0.1);
+            box-shadow: 0 0 15px rgba(118, 185, 0, 0.2);
+        }
+
+        .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+
+        .viewport-box {
+            background: #000; border: 1px solid var(--border-color);
+            border-radius: 12px; position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .viewport-header {
+            background: rgba(255,255,255,0.05); padding: 10px 15px;
+            font-size: 12px; display: flex; justify-content: space-between;
+            border-bottom: 1px solid var(--border-color); z-index: 10;
+        }
+        
+        /* Unified Scene Container */
+        .scene-container {
+            flex: 1; position: relative; overflow: hidden;
+            background: #111;
+        }
+
+        /* --- INDUSTRY SPECIFIC VISUALS --- */
+        
+        /* 1. Manufacturing */
+        .mfg-scene { display: none; width: 100%; height: 100%; background: radial-gradient(circle, #2a2a2a, #000); }
+        .mfg-grid { position: absolute; inset: 0; background-image: linear-gradient(#333 1px, transparent 1px), linear-gradient(90deg, #333 1px, transparent 1px); background-size: 40px 40px; opacity: 0.2; }
+        .mfg-arm { position: absolute; bottom: 0; left: 50%; width: 24px; height: 160px; background: linear-gradient(90deg, #666, #aaa, #444); transform-origin: bottom center; border-radius: 12px 12px 0 0; }
+        .mfg-joint { position: absolute; top: -10px; left: -8px; width: 40px; height: 40px; background: var(--accent-color); border-radius: 50%; opacity: 0.8; }
+
+        /* 2. Logistics */
+        .log-scene { display: none; width: 100%; height: 100%; background: #1a1a2e; }
+        .log-bot { position: absolute; width: 30px; height: 30px; background: var(--accent-color); border-radius: 4px; box-shadow: 0 0 15px var(--accent-color); transition: left 0.1s, top 0.1s; }
+        .log-path { position: absolute; border: 1px dashed rgba(255,153,0,0.3); border-radius: 50%; width: 150px; height: 100px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+        /* 3. Healthcare (Realistic Tissue Tracking) */
+        .med-scene { display: none; width: 100%; height: 100%; background: radial-gradient(circle at center, #4a1515, #120202); position: relative; }
+        .med-tissue { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: radial-gradient(rgba(200,50,50,0.1) 2px, transparent 2px); background-size: 30px 30px; opacity: 0.5; }
+        .med-target { 
+            position: absolute; width: 40px; height: 40px; background: #801010; 
+            border: 2px solid #ff4444; border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            box-shadow: 0 0 20px rgba(255,0,0,0.4); transition: all 0.2s linear;
+        }
+        .med-tool { 
+            position: absolute; width: 60px; height: 60px; border: 2px solid var(--accent-color); 
+            border-radius: 50%; pointer-events: none; transition: all 0.1s linear;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .med-tool::after { content: '+'; color: var(--accent-color); font-size: 24px; }
+        .med-hud { position: absolute; top: 10px; left: 10px; color: var(--accent-color); font-family: monospace; font-size: 10px; }
+
+        /* 4. Agriculture (Top-down Harvester Vision) */
+        .agr-scene { display: none; width: 100%; height: 100%; background: #3d2e1f; position: relative; }
+        .agr-ground { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.2) 40px, rgba(0,0,0,0.2) 80px); }
+        .agr-tractor { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: 40px; height: 60px; background: #e6b800; border-radius: 8px; z-index: 5; border: 2px solid #fff;}
+        .agr-vision-cone { 
+            position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); 
+            width: 0; height: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; 
+            border-bottom: 250px solid rgba(255, 215, 0, 0.1); z-index: 2;
+        }
+        .agr-crop { position: absolute; width: 16px; height: 16px; background: #2d862d; border-radius: 50%; transition: top 0.2s linear; }
+        .agr-weed { position: absolute; width: 14px; height: 14px; background: #cc3300; clip-path: polygon(50% 0%, 0% 100%, 100% 100%); transition: top 0.2s linear; }
+        .agr-box { position: absolute; border: 2px solid #00ff00; width: 24px; height: 24px; transform: translate(-4px, -4px); display: none; }
+        .agr-box.weed { border-color: #ff0000; }
+
+        /* General Sidebar Elements */
+        .sidebar { display: flex; flex-direction: column; gap: 15px; }
+        .card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat { background: #000; padding: 10px; border-radius: 4px; text-align: center; }
+        .stat-val { font-size: 20px; font-weight: bold; color: var(--accent-color); }
+        .stat-label { font-size: 10px; color: #888; text-transform: uppercase; margin-top: 4px; }
+        .console { background: #050505; height: 120px; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 11px; overflow-y: auto; color: #00ff00; margin-top: 15px; }
+        .btn { width: 100%; padding: 12px; margin-top: 8px; border-radius: 4px; border: 1px solid #444; background: #222; color: #fff; cursor: pointer; font-weight: 600; font-size: 12px; text-align: left; }
+        .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn.active { border-color: var(--accent-color); background: rgba(118,185,0,0.1); }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        .training-active { animation: pulse 1s infinite; color: var(--accent-color); font-weight: bold;}
+    </style>
+</head>
+<body>
+
+    <div class="industry-nav">
+        <div class="nav-item active" onclick="switchIndustry('MFG')">Manufacturing</div>
+        <div class="nav-item" onclick="switchIndustry('LOG')">Logistics</div>
+        <div class="nav-item" onclick="switchIndustry('MED')">Healthcare (Surgical)</div>
+        <div class="nav-item" onclick="switchIndustry('AGR')">Agriculture (Autonomous)</div>
+    </div>
+
+    <div class="main-grid">
+        <div class="viewport-box">
+            <div class="viewport-header">
+                <div>ISAAC SIMULATOR | <span id="view-mode">STANDBY</span></div>
+                <div id="sim-status">OFFLINE</div>
+            </div>
+            <div class="scene-container" id="scene">
+                <!-- MFG -->
+                <div id="mfg-scene" class="mfg-scene">
+                    <div class="mfg-grid"></div>
+                    <div id="mfg-arm" class="mfg-arm"><div class="mfg-joint"></div></div>
+                </div>
+                <!-- LOG -->
+                <div id="log-scene" class="log-scene">
+                    <div class="log-path"></div>
+                    <div id="log-bot" class="log-bot"></div>
+                </div>
+                <!-- MED -->
+                <div id="med-scene" class="med-scene">
+                    <div class="med-tissue"></div>
+                    <div class="med-hud">AI KINEMATIC TRACKING VER 2.4<br>TARGET: ABNORMAL_TISSUE_NODE</div>
+                    <div id="med-target" class="med-target"></div>
+                    <div id="med-tool" class="med-tool"></div>
+                </div>
+                <!-- AGR -->
+                <div id="agr-scene" class="agr-scene">
+                    <div class="agr-ground" id="agr-ground"></div>
+                    <div class="agr-vision-cone"></div>
+                    <div class="agr-tractor"></div>
+                    <div id="agr-entities"></div>
+                </div>
+            </div>
+            <div class="console" id="console">[SYSTEM] Awaiting Industry Initialization...</div>
+        </div>
+
+        <div class="sidebar">
+            <div class="card">
+                <h3 style="margin:0 0 10px 0; font-size:14px;">Telemetry Feed</h3>
+                <div class="stat-grid">
+                    <div class="stat"><div class="stat-val" id="val-reward">-100</div><div class="stat-label">PPO Reward</div></div>
+                    <div class="stat"><div class="stat-val" id="val-fps">0</div><div class="stat-label">Sim FPS</div></div>
+                    <div class="stat"><div class="stat-val" id="val-error">100%</div><div class="stat-label" id="lbl-error">Error Rate</div></div>
+                    <div class="stat"><div class="stat-val" id="val-gap">N/A</div><div class="stat-label">Sim-to-Real Gap</div></div>
+                </div>
+            </div>
+
+            <div class="card" style="flex:1">
+                <h3 style="margin:0 0 10px 0; font-size:14px;">Pipeline Controls</h3>
+                <button class="btn" id="btn-1" onclick="step1()">1. Load USD Digital Twin</button>
+                <button class="btn" id="btn-2" onclick="step2()" disabled>2. Generate Synthetic Data</button>
+                <button class="btn" id="btn-3" onclick="step3()" disabled>3. Start Reinforcement Learning</button>
+                <button class="btn" id="btn-4" onclick="step4()" disabled>4. Deploy Model to Edge</button>
+                <div style="margin-top:15px; font-size:11px; color:#888;">Target Hardware: <strong id="edge-target" style="color:#fff;">NVIDIA IGX Industrial</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            MFG: { color: '#76b900', error: 'Defect Rate', gap: '< 1.2%', edge: 'IGX Industrial Compute' },
+            LOG: { color: '#ff9900', error: 'Path Deviation', gap: '< 2.5%', edge: 'Jetson AGX Orin' },
+            MED: { color: '#00ccff', error: 'Tracking Jitter', gap: '< 0.5%', edge: 'Clara Holoscan Platform' },
+            AGR: { color: '#ffd700', error: 'False Positives', gap: '< 3.8%', edge: 'Ruggedized Jetson NX' }
+        };
+
+        let currentInd = 'MFG';
+        let training = false;
+        let trainTimer;
+        let trainingProgress = 0;
+
+        function log(msg) {
+            const c = document.getElementById('console');
+            c.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function switchIndustry(ind) {
+            if(training) stopTraining();
+            currentInd = ind;
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.documentElement.style.setProperty('--accent-color', config[ind].color);
+            document.getElementById('lbl-error').innerText = config[ind].error;
+            document.getElementById('edge-target').innerText = config[ind].edge;
+            
+            ['mfg', 'log', 'med', 'agr'].forEach(id => document.getElementById(id+'-scene').style.display = 'none');
+            document.getElementById(ind.toLowerCase()+'-scene').style.display = 'block';
+
+            log(`Switched to ${ind} profile.`);
+            resetUI();
+        }
+
+        function resetUI() {
+            document.getElementById('btn-2').disabled = true;
+            document.getElementById('btn-3').disabled = true;
+            document.getElementById('btn-4').disabled = true;
+            document.getElementById('sim-status').innerText = 'OFFLINE';
+            document.getElementById('sim-status').className = '';
+            document.getElementById('view-mode').innerText = 'STANDBY';
+            document.getElementById('val-reward').innerText = '-100';
+            document.getElementById('val-fps').innerText = '0';
+            document.getElementById('val-error').innerText = '100%';
+            trainingProgress = 0;
+            
+            document.getElementById('med-target').style.left = '50%';
+            document.getElementById('med-target').style.top = '50%';
+            document.getElementById('med-tool').style.left = '10%';
+            document.getElementById('med-tool').style.top = '10%';
+            document.getElementById('agr-entities').innerHTML = '';
+        }
+
+        function step1() {
+            log("Loading physically accurate OpenUSD scene...");
+            setTimeout(() => {
+                log("Scene loaded. PhysX materials initialized.");
+                document.getElementById('view-mode').innerText = "TWIN_LOADED";
+                document.getElementById('btn-2').disabled = false;
+            }, 800);
+        }
+
+        function step2() {
+            log("Running Omniverse Replicator: Domain Randomization active.");
+            let p = 0;
+            const t = setInterval(() => {
+                p += 25; log(`Generating variations (Lighting/Textures): ${p}%`);
+                if(p >= 100) { clearInterval(t); document.getElementById('btn-3').disabled = false; }
+            }, 300);
+        }
+
+        function step3() {
+            if(training) return stopTraining();
+            training = true;
+            log("Connecting RL Agent via Isaac Sim.");
+            document.getElementById('sim-status').innerText = 'LIVE TRAINING';
+            document.getElementById('sim-status').className = 'training-active';
+            document.getElementById('btn-3').innerText = "PAUSE TRAINING";
+            document.getElementById('val-fps').innerText = "2048";
+
+            let reward = -100;
+            let medTargetX = 50, medTargetY = 50;
+            let agrOffset = 0;
+
+            trainTimer = setInterval(() => {
+                trainingProgress += 0.5;
+                if(reward < 300) reward += Math.random() * 4;
+                
+                // Update Metrics
+                document.getElementById('val-reward').innerText = Math.floor(reward);
+                let errorRate = Math.max(0, 100 - trainingProgress).toFixed(1);
+                document.getElementById('val-error').innerText = errorRate + '%';
+
+                // --- ANIMATIONS based on industry ---
+                
+                if(currentInd === 'MFG') {
+                    // Arm swings smoother as training progresses
+                    let jitter = Math.max(0, (100 - trainingProgress) / 10);
+                    let angle = Math.sin(Date.now()/500) * 45 + (Math.random()*jitter - jitter/2);
+                    document.getElementById('mfg-arm').style.transform = `rotate(${angle}deg)`;
+                }
+                
+                if(currentInd === 'LOG') {
+                    // Bot pathfinding gets tighter to the optimal circle
+                    let bot = document.getElementById('log-bot');
+                    let noise = Math.max(0, (100 - trainingProgress) / 5);
+                    bot.style.left = (50 + Math.sin(Date.now()/1000)*30 + (Math.random()*noise - noise/2)) + '%';
+                    bot.style.top = (50 + Math.cos(Date.now()/1000)*20 + (Math.random()*noise - noise/2)) + '%';
+                }
+
+                if(currentInd === 'MED') {
+                    // Target drifts randomly
+                    medTargetX += (Math.random() - 0.5) * 4;
+                    medTargetY += (Math.random() - 0.5) * 4;
+                    // Keep in bounds
+                    medTargetX = Math.max(20, Math.min(80, medTargetX));
+                    medTargetY = Math.max(20, Math.min(80, medTargetY));
+                    
+                    document.getElementById('med-target').style.left = medTargetX + '%';
+                    document.getElementById('med-target').style.top = medTargetY + '%';
+
+                    // Tool tries to follow target. Jitter reduces as training increases.
+                    let toolEl = document.getElementById('med-tool');
+                    let accuracyMultiplier = trainingProgress / 100; // 0 to 1
+                    let jitter = (1 - accuracyMultiplier) * 30; // Starts high, goes to 0
+                    
+                    let toolX = medTargetX + (Math.random() * jitter - jitter/2);
+                    let toolY = medTargetY + (Math.random() * jitter - jitter/2);
+                    
+                    toolEl.style.left = `calc(${toolX}% - 30px)`;
+                    toolEl.style.top = `calc(${toolY}% - 30px)`;
+
+                    // Color updates based on accuracy
+                    if(accuracyMultiplier > 0.8) toolEl.style.borderColor = '#00ff00';
+                    else toolEl.style.borderColor = config.MED.color;
+                }
+
+                if(currentInd === 'AGR') {
+                    // Scroll ground
+                    agrOffset += 2;
+                    document.getElementById('agr-ground').style.backgroundPosition = `0 ${agrOffset}px`;
+
+                    const entities = document.getElementById('agr-entities');
+                    
+                    // Spawn new crop/weed
+                    if(Math.random() < 0.1) {
+                        let el = document.createElement('div');
+                        let isWeed = Math.random() > 0.6;
+                        el.className = isWeed ? 'agr-weed' : 'agr-crop';
+                        el.style.left = (Math.random() * 80 + 10) + '%';
+                        el.style.top = '-20px';
+                        
+                        // Add bounding box that only shows up when AI detects it
+                        let box = document.createElement('div');
+                        box.className = 'agr-box ' + (isWeed ? 'weed' : '');
+                        el.appendChild(box);
+                        
+                        entities.appendChild(el);
+                    }
+
+                    // Move existing and handle AI detection
+                    Array.from(entities.children).forEach(child => {
+                        let top = parseFloat(child.style.top || 0);
+                        top += 3; // move down
+                        child.style.top = top + 'px';
+                        
+                        let box = child.querySelector('.agr-box');
+                        // Vision detection zone (simulating camera frame)
+                        if(top > 100 && top < 300) {
+                            // AI accuracy dictates if it draws the bounding box
+                            if(Math.random() < (trainingProgress / 100)) {
+                                box.style.display = 'block';
+                            } else {
+                                box.style.display = 'none';
+                            }
+                        } else {
+                            box.style.display = 'none';
+                        }
+
+                        if(top > 400) child.remove();
+                    });
+                }
+
+                if(trainingProgress >= 100) {
+                    stopTraining();
+                    log("Simulation converged. Optimum parameters reached.");
+                    document.getElementById('btn-3').innerText = "TRAINING COMPLETE";
+                    document.getElementById('btn-3').disabled = true;
+                    document.getElementById('btn-4').disabled = false;
+                    document.getElementById('val-error').innerText = "0.0%";
+                    document.getElementById('val-gap').innerText = config[currentInd].gap;
+                }
+            }, 50);
+        }
+
+        function stopTraining() {
+            training = false;
+            clearInterval(trainTimer);
+            document.getElementById('sim-status').innerText = 'PAUSED';
+            document.getElementById('sim-status').className = '';
+            document.getElementById('btn-3').innerText = "RESUME TRAINING";
+        }
+
+        function step4() {
+            log(`Packaging weights to ONNX format... Deploying to ${config[currentInd].edge}`);
+            setTimeout(() => {
+                log("Edge deployment verified. Agent operates natively.");
+                document.getElementById('sim-status').innerText = 'PHYSICAL EDGE ACTIVE';
+                document.getElementById('sim-status').style.color = '#fff';
+            }, 1500);
+        }
+        
+        // Init
+        switchIndustry('MFG');
+    </script>
+</body>
+</html>

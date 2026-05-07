@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omniverse Physical AI - Multi-Industry PoC</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-color: #76b900; /* Default: NVIDIA Green */
+            --accent-hover: #8ce300;
+            --border-color: #333;
+            --danger-color: #ff4a4a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 15px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        header h1 span {
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        /* Industry Tabs */
+        .industry-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .industry-tab {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #aaa;
+            transition: all 0.2s;
+        }
+
+        .industry-tab:hover {
+            color: #fff;
+            border-color: #666;
+        }
+
+        .industry-tab.active {
+            color: #fff;
+            border-color: var(--accent-color);
+            background-color: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 8px rgba(0,0,0,0.5) inset;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .viewport-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .viewport {
+            background-color: #000;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.3s ease;
+        }
+
+        .viewport::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 20px),
+                        repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 20px);
+            background-size: 20px 20px;
+            z-index: 1;
+        }
+
+        .viewport-text {
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 20px;
+            font-weight: 300;
+            z-index: 2;
+            letter-spacing: 2px;
+            text-align: center;
+            transition: color 0.3s ease;
+        }
+
+        .mock-robot {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: var(--accent-color);
+            border-radius: 4px;
+            z-index: 3;
+            display: none;
+            transition: all 0.2s linear, background-color 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        .terminal {
+            background-color: #0a0a0a;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            height: 180px;
+            padding: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            overflow-y: auto;
+            color: #aaa;
+        }
+
+        .terminal p { margin: 2px 0; }
+        .terminal .log-time { color: #555; margin-right: 8px; }
+        .terminal .log-info { color: #8be9fd; }
+        .terminal .log-success { color: var(--accent-color); transition: color 0.3s ease;}
+        .terminal .log-warn { color: #ffb86c; }
+
+        .control-panel {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .panel-card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            color: #ddd;
+            margin-bottom: 12px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metric-card {
+            background-color: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .metric-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        /* Benefits Section */
+        .benefits-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            font-size: 13px;
+            color: #bbb;
+        }
+        
+        .benefits-list li {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .benefits-list li::before {
+            content: "✓";
+            color: var(--accent-color);
+            margin-right: 8px;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        .controls { display: flex; flex-direction: column; gap: 8px; }
+
+        button {
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 12px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #333;
+            border-color: #666;
+        }
+
+        button.primary {
+            background-color: rgba(118, 185, 0, 0.1);
+            color: #fff;
+            border-color: var(--accent-color);
+        }
+
+        button.primary:hover:not(:disabled) {
+            background-color: rgba(118, 185, 0, 0.2);
+        }
+
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .progress-bar {
+            height: 4px;
+            background-color: #111;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s, background-color 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span>Omniverse</span> Physical AI: Multi-Industry Deployment</h1>
+        <div style="font-size: 13px; color: #888;">Live Telemetry & ROI Dashboard</div>
+    </header>
+
+    <div class="industry-selector" id="industry-tabs">
+        <div class="industry-tab active" onclick="setIndustry('manufacturing')">Manufacturing</div>
+        <div class="industry-tab" onclick="setIndustry('logistics')">Logistics & Warehousing</div>
+        <div class="industry-tab" onclick="setIndustry('healthcare')">Surgical Healthcare</div>
+        <div class="industry-tab" onclick="setIndustry('agriculture')">Autonomous Agriculture</div>
+    </div>
+
+    <div class="main-container">
+        <!-- Left: Visualization -->
+        <div class="viewport-section">
+            <div class="viewport" id="viewport">
+                <div class="viewport-text" id="viewport-label">SELECT PIPELINE STEP TO INITIALIZE</div>
+                <div class="mock-robot" id="robot"></div>
+            </div>
+            
+            <div class="terminal" id="terminal">
+                <p><span class="log-time">[00:00:00]</span> <span class="log-info">System initialized. Awaiting industry profile selection.</span></p>
+            </div>
+        </div>
+
+        <!-- Right: Controls, Metrics, Benefits -->
+        <div class="control-panel">
+            
+            <!-- Dynamic Business Value Card -->
+            <div class="panel-card">
+                <h2>Value Proposition & ROI</h2>
+                <ul class="benefits-list" id="benefits-list">
+                    <li>Zero-downtime integration and testing.</li>
+                    <li>Safe human-robot collaboration validation.</li>
+                    <li>Rapid retooling simulation without physical CapEx.</li>
+                </ul>
+            </div>
+
+            <div class="panel-card">
+                <h2>Simulation Telemetry</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Training Episodes</div>
+                        <div class="metric-value" id="val-episodes">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title" id="lbl-metric-reward">Mean Reward</div>
+                        <div class="metric-value" id="val-reward">0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title" id="lbl-metric-custom">Defect Rate</div>
+                        <div class="metric-value" id="val-custom">N/A</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Sim-to-Real Gap</div>
+                        <div class="metric-value" id="val-gap">N/A</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #888;">
+                        <span>Policy Convergence</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card" style="flex-grow: 1;">
+                <h2>Deployment Pipeline</h2>
+                <div class="controls">
+                    <button id="btn-env" onclick="loadEnvironment()">
+                        <span>1. Load Digital Twin</span> <span id="env-status"></span>
+                    </button>
+                    <button id="btn-synth" onclick="generateData()" disabled>
+                        <span>2. Generate Synthetic Data</span> <span id="synth-status"></span>
+                    </button>
+                    <button id="btn-train" onclick="toggleTraining()" disabled>
+                        <span>3. Start RL Training</span> <span id="train-status"></span>
+                    </button>
+                    <button id="btn-deploy" onclick="deployToEdge()" disabled>
+                        <span>4. Deploy to Edge Device</span> <span id="deploy-status"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Industry Configuration Data
+        const industries = {
+            manufacturing: {
+                color: "#76b900", // NVIDIA Green
+                viewport: "FACTORY FLOOR ASSET LOADED\nIsaac Sim: Robotic Arm Active",
+                metricName: "Defect Rate",
+                metricStart: 15.5,
+                metricEnd: 0.02,
+                metricUnit: "%",
+                benefits: [
+                    "Zero-downtime integration and testing.",
+                    "Safe human-robot collaboration validation.",
+                    "Rapid retooling simulation without physical CapEx."
+                ],
+                usdFile: "automotive_assembly_line.usd",
+                edgeDevice: "NVIDIA IGX Orin (Industrial)"
+            },
+            logistics: {
+                color: "#ff9900", // Orange
+                viewport: "WAREHOUSE GRID LOADED\nIsaac Sim: AMR Fleet Active",
+                metricName: "Throughput",
+                metricStart: 120,
+                metricEnd: 480,
+                metricUnit: " U/hr",
+                benefits: [
+                    "Optimized fleet routing and battery management.",
+                    "Edge-case collision avoidance (spills, humans).",
+                    "Stress-test peak holiday volumes in simulation."
+                ],
+                usdFile: "fulfillment_center_layout.usd",
+                edgeDevice: "NVIDIA Jetson AGX Orin"
+            },
+            healthcare: {
+                color: "#00ccff", // Blue
+                viewport: "OPERATING ROOM TWIN LOADED\nIsaac Sim: Surgical Manipulator Active",
+                metricName: "Precision Error",
+                metricStart: 4.5,
+                metricEnd: 0.1,
+                metricUnit: " mm",
+                benefits: [
+                    "Sub-millimeter training accuracy.",
+                    "Zero patient risk during AI development.",
+                    "Validation against millions of anatomical variations."
+                ],
+                usdFile: "surgical_suite_v2.usd",
+                edgeDevice: "NVIDIA Clara Holoscan"
+            },
+            agriculture: {
+                color: "#ffd700", // Yellow/Gold
+                viewport: "ORCHARD TOPOGRAPHY LOADED\nIsaac Sim: Autonomous Harvester Active",
+                metricName: "Crop Yield ID",
+                metricStart: 45,
+                metricEnd: 98,
+                metricUnit: "%",
+                benefits: [
+                    "Train models on dynamic weather/lighting conditions.",
+                    "Navigate uneven and unstructured outdoor terrain.",
+                    "Simulate crop variations across multiple seasons."
+                ],
+                usdFile: "vineyard_terrain_scan.usd",
+                edgeDevice: "Ruggedized Jetson Orin NX"
+            }
+        };
+
+        let currentIndustry = 'manufacturing';
+        let isTraining = false;
+        let trainingInterval;
+        let episodes = 0;
+        let reward = -50.0;
+        let customMetric = 0;
+        let progress = 0;
+
+        // DOM Elements
+        const terminal = document.getElementById('terminal');
+        const viewportLabel = document.getElementById('viewport-label');
+        const robot = document.getElementById('robot');
+        const root = document.documentElement;
+        
+        // Update function
+        function setIndustry(indKey) {
+            // Stop ongoing training if any
+            if(isTraining) stopTraining();
+
+            // Update UI Tabs
+            document.querySelectorAll('.industry-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            currentIndustry = indKey;
+            const data = industries[indKey];
+
+            // Update CSS Variables (Colors)
+            root.style.setProperty('--accent-color', data.color);
+            root.style.setProperty('--accent-hover', adjustColorBrightness(data.color, 20));
+
+            // Update Benefits
+            const benefitsList = document.getElementById('benefits-list');
+            benefitsList.innerHTML = '';
+            data.benefits.forEach(b => {
+                const li = document.createElement('li');
+                li.innerText = b;
+                benefitsList.appendChild(li);
+            });
+
+            // Update Metrics Labels
+            document.getElementById('lbl-metric-custom').innerText = data.metricName;
+            
+            // Reset Pipeline
+            resetPipeline();
+            logToTerminal(`Switched profile to: ${indKey.toUpperCase()}`, 'log-info');
+        }
+
+        function resetPipeline() {
+            document.getElementById('btn-env').disabled = false;
+            document.getElementById('btn-synth').disabled = true;
+            document.getElementById('btn-train').disabled = true;
+            document.getElementById('btn-deploy').disabled = true;
+            
+            document.getElementById('btn-train').classList.remove('primary');
+
+            document.getElementById('env-status').innerText = "";
+            document.getElementById('synth-status').innerText = "";
+            document.getElementById('train-status').innerText = "";
+            document.getElementById('deploy-status').innerText = "";
+
+            viewportLabel.innerText = "SELECT PIPELINE STEP TO INITIALIZE";
+            viewportLabel.style.color = "rgba(255,255,255,0.2)";
+            robot.style.display = "none";
+
+            episodes = 0; reward = -50.0; progress = 0;
+            document.getElementById('val-episodes').innerText = "0";
+            document.getElementById('val-reward').innerText = "0.00";
+            document.getElementById('val-custom').innerText = "N/A";
+            document.getElementById('val-gap').innerText = "N/A";
+            document.getElementById('progress-fill').style.width = "0%";
+            document.getElementById('progress-text').innerText = "0%";
+        }
+
+        function logToTerminal(message, type = 'log-info') {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0];
+            const p = document.createElement('p');
+            p.innerHTML = `<span class="log-time">[${timeString}]</span> <span class="${type}">${message}</span>`;
+            terminal.appendChild(p);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function loadEnvironment() {
+            const data = industries[currentIndustry];
+            document.getElementById('btn-env').disabled = true;
+            logToTerminal(`Connecting to Nucleus Server... fetching ${data.usdFile}`);
+            
+            setTimeout(() => {
+                logToTerminal("Digital Twin environment synchronized.", "log-success");
+                viewportLabel.innerHTML = data.viewport.replace('\n', '<br>');
+                viewportLabel.style.color = data.color;
+                viewportLabel.style.opacity = "0.7";
+                
+                document.getElementById('env-status').innerText = "✓";
+                document.getElementById('btn-synth').disabled = false;
+            }, 1200);
+        }
+
+        function generateData() {
+            document.getElementById('btn-synth').disabled = true;
+            logToTerminal("Initializing Omniverse Replicator for Domain Randomization...");
+            
+            let count = 0;
+            const synthInterval = setInterval(() => {
+                count += 25;
+                logToTerminal(`Generating annotated synthetic frames: ${count}%`);
+                if (count >= 100) {
+                    clearInterval(synthInterval);
+                    logToTerminal("Synthetic dataset published to pipeline.", "log-success");
+                    document.getElementById('synth-status').innerText = "✓";
+                    document.getElementById('btn-train').disabled = false;
+                    document.getElementById('btn-train').classList.add('primary');
+                }
+            }, 500);
+        }
+
+        function toggleTraining() {
+            if (isTraining) stopTraining();
+            else startTraining();
+        }
+
+        function startTraining() {
+            isTraining = true;
+            const btn = document.getElementById('btn-train');
+            btn.querySelector('span:first-child').innerText = "Pause RL Training";
+            
+            viewportLabel.style.display = "none";
+            robot.style.display = "block";
+            
+            logToTerminal("Starting Isaac Sim Physics Engine & PPO Algorithm...", "log-success");
+
+            const data = industries[currentIndustry];
+            customMetric = data.metricStart;
+
+            trainingInterval = setInterval(() => {
+                episodes += Math.floor(Math.random() * 10) + 1;
+                if (reward < 98) reward += (Math.random() * 3);
+                if (progress < 100) progress += 1;
+
+                // Move custom metric towards target
+                const diff = data.metricEnd - customMetric;
+                customMetric += diff * 0.05;
+
+                // Update UI
+                document.getElementById('val-episodes').innerText = episodes.toLocaleString();
+                document.getElementById('val-reward').innerText = reward.toFixed(2);
+                document.getElementById('val-custom').innerText = customMetric.toFixed(2) + data.metricUnit;
+                
+                document.getElementById('progress-fill').style.width = `${progress}%`;
+                document.getElementById('progress-text').innerText = `${Math.floor(progress)}%`;
+
+                // Animate robot
+                robot.style.left = `${Math.random() * 80 + 10}%`;
+                robot.style.top = `${Math.random() * 80 + 10}%`;
+
+                if (progress >= 100) {
+                    stopTraining();
+                    logToTerminal("Policy converged to optimal parameters.", "log-success");
+                    btn.disabled = true;
+                    btn.querySelector('span:first-child').innerText = "Training Complete";
+                    document.getElementById('train-status').innerText = "✓";
+                    document.getElementById('btn-deploy').disabled = false;
+                    document.getElementById('val-gap').innerText = "Est. < 3%";
+                }
+            }, 100);
+        }
+
+        function stopTraining() {
+            isTraining = false;
+            clearInterval(trainingInterval);
+            const btn = document.getElementById('btn-train');
+            btn.querySelector('span:first-child').innerText = "Resume RL Training";
+            logToTerminal("Training halted.", "log-warn");
+        }
+
+        function deployToEdge() {
+            const data = industries[currentIndustry];
+            document.getElementById('btn-deploy').disabled = true;
+            logToTerminal(`Packaging model for edge deployment... Target: ${data.edgeDevice}`);
+            
+            setTimeout(() => {
+                logToTerminal("Sim-to-Real transfer successful! Asset is operational in physical space.", "log-success");
+                document.getElementById('deploy-status').innerText = "✓";
+                document.getElementById('val-gap').innerText = "1.8%";
+                document.getElementById('val-gap').style.color = "var(--accent-color)";
+            }, 1500);
+        }
+
+        // Helper function for color manipulation
+        function adjustColorBrightness(col, amt) {
+            let usePound = false;
+            if (col[0] == "#") { col = col.slice(1); usePound = true; }
+            let num = parseInt(col,16);
+            let r = (num >> 16) + amt;
+            if (r > 255) r = 255; else if  (r < 0) r = 0;
+            let b = ((num >> 8) & 0x00FF) + amt;
+            if (b > 255) b = 255; else if  (b < 0) b = 0;
+            let g = (num & 0x0000FF) + amt;
+            if (g > 255) g = 255; else if (g < 0) g = 0;
+            return (usePound?"#":"") + (g | (b << 8) | (r << 16)).toString(16);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omniverse Physical AI - Proof of Concept Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #1e1e1e;
+            --panel-bg: #2d2d2d;
+            --text-color: #f0f0f0;
+            --accent-color: #76b900; /* NVIDIA Green */
+            --accent-hover: #8ce300;
+            --border-color: #444;
+            --danger-color: #ff4a4a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        header h1 span {
+            color: var(--accent-color);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .dot {
+            height: 12px;
+            width: 12px;
+            background-color: var(--danger-color);
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            transition: background-color 0.3s;
+        }
+
+        .dot.active {
+            background-color: var(--accent-color);
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .viewport-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .viewport {
+            background-color: #000;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viewport::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(255, 255, 255, 0.03) 0px,
+                rgba(255, 255, 255, 0.03) 1px,
+                transparent 1px,
+                transparent 20px
+            ), repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.03) 0px,
+                rgba(255, 255, 255, 0.03) 1px,
+                transparent 1px,
+                transparent 20px
+            );
+            background-size: 20px 20px;
+            z-index: 1;
+        }
+
+        .viewport-text {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 24px;
+            font-weight: 300;
+            z-index: 2;
+            letter-spacing: 2px;
+        }
+
+        /* Mock Robot CSS */
+        .mock-robot {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: var(--accent-color);
+            border-radius: 4px;
+            z-index: 3;
+            display: none;
+            transition: all 0.2s linear;
+        }
+
+        .terminal {
+            background-color: #111;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            height: 200px;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            overflow-y: auto;
+            color: #aaa;
+        }
+
+        .terminal p {
+            margin: 2px 0;
+        }
+
+        .terminal .log-time { color: #555; margin-right: 10px; }
+        .terminal .log-info { color: #66d9ef; }
+        .terminal .log-success { color: var(--accent-color); }
+        .terminal .log-warn { color: #fd971f; }
+
+        .control-panel {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 18px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            color: #ddd;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .metric-card {
+            background-color: #222;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .metric-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            background-color: #333;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background-color: #444;
+            border-color: #666;
+        }
+
+        button.primary {
+            background-color: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+
+        button.primary:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            margin-top: 10px;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background-color: #111;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span>Omniverse</span> Physical AI PoC Dashboard</h1>
+        <div class="status-indicator">
+            <span class="dot" id="sim-status-dot"></span>
+            <span id="sim-status-text">Simulation Offline</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Column: Visualization and Logs -->
+        <div class="viewport-section">
+            <div class="viewport" id="viewport">
+                <div class="viewport-text" id="viewport-label">ISAAC SIM CAMERA FEED OFFLINE</div>
+                <div class="mock-robot" id="robot"></div>
+            </div>
+            
+            <div class="terminal" id="terminal">
+                <p><span class="log-time">[00:00:00]</span> <span class="log-info">System initialized. Awaiting commands.</span></p>
+            </div>
+        </div>
+
+        <!-- Right Column: Controls and Metrics -->
+        <div class="control-panel">
+            <div>
+                <h2>Simulation Telemetry</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Episodes</div>
+                        <div class="metric-value" id="val-episodes">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Mean Reward</div>
+                        <div class="metric-value" id="val-reward">0.00</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Sim-to-Real Gap</div>
+                        <div class="metric-value" id="val-gap">N/A</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Frames / Sec</div>
+                        <div class="metric-value" id="val-fps">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2>RL Training Progress</h2>
+                <div class="progress-container">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #888;">
+                        <span>Policy Convergence</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="flex-grow: 1;"></div> <!-- Spacer -->
+
+            <div class="controls">
+                <h2>Pipeline Controls</h2>
+                <button id="btn-env" onclick="loadEnvironment()">1. Load OpenUSD Environment</button>
+                <button id="btn-synth" onclick="generateData()" disabled>2. Generate Synthetic Data</button>
+                <button id="btn-train" onclick="toggleTraining()" class="primary" disabled>3. Start RL Training</button>
+                <button id="btn-deploy" onclick="deployToEdge()" disabled>4. Deploy to Physical Edge</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const terminal = document.getElementById('terminal');
+        const viewportLabel = document.getElementById('viewport-label');
+        const statusDot = document.getElementById('sim-status-dot');
+        const statusText = document.getElementById('sim-status-text');
+        const robot = document.getElementById('robot');
+        
+        // Buttons
+        const btnEnv = document.getElementById('btn-env');
+        const btnSynth = document.getElementById('btn-synth');
+        const btnTrain = document.getElementById('btn-train');
+        const btnDeploy = document.getElementById('btn-deploy');
+
+        // Metrics
+        const valEpisodes = document.getElementById('val-episodes');
+        const valReward = document.getElementById('val-reward');
+        const valGap = document.getElementById('val-gap');
+        const valFps = document.getElementById('val-fps');
+        const progressFill = document.getElementById('progress-fill');
+        const progressText = document.getElementById('progress-text');
+
+        // State variables
+        let isTraining = false;
+        let trainingInterval;
+        let episodes = 0;
+        let reward = -50.0;
+        let progress = 0;
+
+        function logToTerminal(message, type = 'log-info') {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0];
+            const p = document.createElement('p');
+            p.innerHTML = `<span class="log-time">[${timeString}]</span> <span class="${type}">${message}</span>`;
+            terminal.appendChild(p);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function loadEnvironment() {
+            btnEnv.disabled = true;
+            logToTerminal("Connecting to Nucleus Server...");
+            
+            setTimeout(() => {
+                logToTerminal("Importing warehouse_floor.usd...", "log-success");
+                logToTerminal("Initializing PhysX 5 parameters...");
+                viewportLabel.innerText = "OPENUSD ENVIRONMENT LOADED";
+                viewportLabel.style.color = "rgba(118, 185, 0, 0.4)";
+                btnSynth.disabled = false;
+            }, 1500);
+        }
+
+        function generateData() {
+            btnSynth.disabled = true;
+            logToTerminal("Starting Omniverse Replicator node...");
+            logToTerminal("Domain Randomization: Active (Lighting, Textures, Object Poses)", "log-warn");
+            
+            let count = 0;
+            const synthInterval = setInterval(() => {
+                count += 20;
+                logToTerminal(`Generated ${count}% of synthetic dataset with bounding box/segmentation labels.`);
+                if (count >= 100) {
+                    clearInterval(synthInterval);
+                    logToTerminal("Synthetic data generation complete. Saved to Omniverse Nucleus.", "log-success");
+                    btnTrain.disabled = false;
+                }
+            }, 600);
+        }
+
+        function toggleTraining() {
+            if (isTraining) {
+                stopTraining();
+            } else {
+                startTraining();
+            }
+        }
+
+        function startTraining() {
+            isTraining = true;
+            btnTrain.innerText = "Pause RL Training";
+            btnTrain.classList.remove('primary');
+            statusDot.classList.add('active');
+            statusText.innerText = "Simulation Active - Training Agent";
+            viewportLabel.style.display = "none";
+            robot.style.display = "block";
+            
+            logToTerminal("Initializing Isaac Sim API bridge...");
+            logToTerminal("Starting Proximal Policy Optimization (PPO) loop...", "log-success");
+
+            valFps.innerText = "1200"; // Accelerated simulation
+
+            trainingInterval = setInterval(() => {
+                episodes += Math.floor(Math.random() * 5) + 1;
+                
+                // Simulate learning curve (reward goes up, progress goes up)
+                if (reward < 95) {
+                    reward += (Math.random() * 2) - 0.2;
+                }
+                
+                if (progress < 100) {
+                    progress += 0.5;
+                }
+
+                // Update UI
+                valEpisodes.innerText = episodes.toLocaleString();
+                valReward.innerText = reward.toFixed(2);
+                progressFill.style.width = `${progress}%`;
+                progressText.innerText = `${Math.floor(progress)}%`;
+
+                // Animate mock robot randomly in viewport
+                const x = Math.random() * 80 + 10;
+                const y = Math.random() * 80 + 10;
+                robot.style.left = `${x}%`;
+                robot.style.top = `${y}%`;
+
+                // Randomize terminal output occasionally
+                if (Math.random() > 0.8) {
+                    logToTerminal(`Episode ${episodes} | Reward: ${reward.toFixed(2)} | Loss: ${(100/reward).toFixed(4)}`);
+                }
+
+                if (progress >= 100) {
+                    stopTraining();
+                    logToTerminal("Training converged. Optimal policy reached.", "log-success");
+                    btnTrain.disabled = true;
+                    btnDeploy.disabled = false;
+                    valGap.innerText = "Est. 4.2%";
+                }
+
+            }, 200);
+        }
+
+        function stopTraining() {
+            isTraining = false;
+            clearInterval(trainingInterval);
+            btnTrain.innerText = "Resume RL Training";
+            btnTrain.classList.add('primary');
+            statusDot.classList.remove('active');
+            statusText.innerText = "Simulation Paused";
+            valFps.innerText = "0";
+            logToTerminal("Training paused by user.", "log-warn");
+        }
+
+        function deployToEdge() {
+            btnDeploy.disabled = true;
+            logToTerminal("Exporting trained policy (ONNX format)...");
+            
+            setTimeout(() => {
+                logToTerminal("Connecting to physical edge device (NVIDIA Jetson AGX Orin)...");
+                setTimeout(() => {
+                    logToTerminal("Sim-to-Real transfer successful. Physical AI agent is online.", "log-success");
+                    statusText.innerText = "Deployed to Physical Hardware";
+                    valGap.innerText = "2.8%";
+                    valGap.style.color = "var(--accent-color)";
+                    alert("Proof of Concept complete: AI policy successfully deployed to physical edge.");
+                }, 2000);
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
